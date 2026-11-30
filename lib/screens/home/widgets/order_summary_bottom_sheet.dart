@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../../../config/constants.dart';
 import '../../../models/corporate_lunch_order.dart';
 import '../../../providers/lunch_order_provider.dart';
-import '../../../services/cashfree_payment_service.dart';
+import '../../../services/auth_service.dart';
+import '../../payment/payment_processing_screen.dart';
 
 class OrderSummaryBottomSheet extends StatefulWidget {
   final LunchOrderProvider provider;
@@ -44,7 +46,8 @@ class OrderSummaryBottomSheet extends StatefulWidget {
   }
 
   @override
-  State<OrderSummaryBottomSheet> createState() => _OrderSummaryBottomSheetState();
+  State<OrderSummaryBottomSheet> createState() =>
+      _OrderSummaryBottomSheetState();
 }
 
 class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
@@ -61,10 +64,25 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
     final provider = widget.provider;
     final isCod = _selectedPaymentMethod == 'COD';
 
+    // Ensure phone is never empty — fallback to Firebase Auth phone
+    String safePhone = widget.customerPhone;
+    if (safePhone.isEmpty) {
+      safePhone = AuthService.cleanIndianMobile(
+        AuthService().currentUser?.phoneNumber ?? '',
+      );
+    }
+    if (safePhone.isEmpty) {
+      setState(() {
+        _isProcessing = false;
+        _errorMessage = 'Phone number not found. Please update your profile.';
+      });
+      return;
+    }
+
     final order = await provider.placeOrder(
-      customerId: 'user_${widget.customerPhone}',
-      customerName: widget.customerName,
-      customerMobile: widget.customerPhone,
+      customerId: 'user_$safePhone',
+      customerName: widget.customerName.isNotEmpty ? widget.customerName : 'Customer',
+      customerMobile: safePhone,
       customerEmail: widget.customerEmail,
       paymentMethod: _selectedPaymentMethod,
     );
@@ -83,58 +101,13 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
       Navigator.of(context).pop();
       widget.onOrderPlaced(order);
     } else {
-      // Cashfree Online Payment Session via Cloud Functions proxy
-      final cashfreeRes = await CashfreePaymentService().createPaymentSession(
-        orderId: order.orderId,
-        orderAmount: order.totalAmount,
-        customerId: order.customerId,
-        customerPhone: order.customerMobile,
-        customerName: order.customerName,
-        customerEmail: order.customerEmail,
-      );
-
       if (!mounted) return;
-
-      if (cashfreeRes.success && cashfreeRes.paymentSessionId != null) {
-        final env = provider.settings.cashfreeEnvironment;
-
-        await CashfreePaymentService().startCheckout(
-          orderId: order.orderId,
-          paymentSessionId: cashfreeRes.paymentSessionId!,
-          environment: env,
-          onVerify: (verifiedOrderId) async {
-            debugPrint('Cashfree payment completed for order $verifiedOrderId');
-            await CashfreePaymentService().recordPaymentSuccess(
-              order: order,
-              referenceId: verifiedOrderId,
-            );
-            if (!mounted) return;
-            Navigator.of(context).pop();
-            widget.onOrderPlaced(order);
-          },
-          onError: (error) {
-            debugPrint('Cashfree payment failed: $error');
-            if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Payment cancelled or failed. Order placed as Pending.',
-                  style: GoogleFonts.poppins(fontSize: 12),
-                ),
-                backgroundColor: AppColors.nonVegRed,
-                duration: const Duration(seconds: 4),
-              ),
-            );
-            Navigator.of(context).pop();
-            widget.onOrderPlaced(order);
-          },
-        );
-      } else {
-        setState(() {
-          _isProcessing = false;
-          _errorMessage = cashfreeRes.errorMessage ?? 'Could not initialize payment gateway';
-        });
-      }
+      Navigator.of(context).pop();
+      PaymentProcessingScreen.start(
+        context,
+        order: order,
+        settings: provider.settings,
+      );
     }
   }
 
@@ -151,7 +124,12 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(context).viewInsets.bottom + 24),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        14,
+        20,
+        MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,7 +156,10 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
           ),
           Text(
             'Delivery to ${corp?.companyName ?? ''} • ${cp?.name ?? ''}',
-            style: GoogleFonts.poppins(fontSize: 12, color: AppColors.textSecondary),
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
           ),
 
           const SizedBox(height: 16),
@@ -186,17 +167,32 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
           const SizedBox(height: 8),
 
           // Itemized Line Items
-          _buildSummaryRow(
-            label: '${provider.mealType == "VEG" ? "Veg Sadya" : "Non-Veg Meal"} (x${pricing.paidQuantity})',
-            value: '₹${(pricing.unitPrice * pricing.paidQuantity).toStringAsFixed(0)}',
-          ),
-
-          if (pricing.addOnPrice > 0)
-            _buildSummaryRow(
-              label: 'Selected Add-ons (x${pricing.paidQuantity})',
-              value: '+₹${(pricing.addOnPrice * pricing.paidQuantity).toStringAsFixed(0)}',
-              isAccent: true,
+          if (pricing.mealItems.isNotEmpty) ...[
+            ...pricing.mealItems.map(
+              (m) => _buildSummaryRow(
+                label:
+                    '${m.quantity}x ${m.name} @ ₹${m.unitPrice.toStringAsFixed(0)}',
+                value: '₹${m.totalPrice.toStringAsFixed(0)}',
+              ),
             ),
+          ] else if (pricing.orderItemsType == 'ADDONS_ONLY') ...[
+            _buildSummaryRow(
+              label: 'Base Meals',
+              value: 'None (Add-ons Only)',
+              valueColor: AppColors.textSecondary,
+            ),
+          ],
+
+          if (pricing.addonItems.isNotEmpty) ...[
+            ...pricing.addonItems.map(
+              (a) => _buildSummaryRow(
+                label:
+                    '${a.quantity}x ${a.name} @ ₹${a.price.toStringAsFixed(0)}',
+                value: '+₹${a.totalPrice.toStringAsFixed(0)}',
+                isAccent: true,
+              ),
+            ),
+          ],
 
           if (pricing.freeQuantity > 0)
             _buildSummaryRow(
@@ -205,10 +201,10 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
               valueColor: AppColors.vegGreen,
             ),
 
-          if (pricing.discountPerMeal > 0)
+          if (pricing.discount > 0)
             _buildSummaryRow(
-              label: 'Introductory Special Discount',
-              value: '-₹${(pricing.discountPerMeal * pricing.paidQuantity).toStringAsFixed(0)}',
+              label: 'Special Discount',
+              value: '-₹${pricing.discount.toStringAsFixed(0)}',
               valueColor: AppColors.vegGreen,
             ),
 
@@ -238,8 +234,11 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
                     ),
                   ),
                   Text(
-                    '${pricing.totalQuantity} total meals for ${provider.selectedLunchDate}',
-                    style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textSecondary),
+                    '${pricing.totalQuantity} total item${pricing.totalQuantity == 1 ? "" : "s"} for ${provider.selectedLunchDate}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -259,7 +258,11 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
           // Payment Method Selector
           Text(
             'Select Payment Method',
-            style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textDark),
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textDark,
+            ),
           ),
           const SizedBox(height: 8),
 
@@ -272,7 +275,8 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
                     subtitle: 'UPI / Cards',
                     icon: Icons.credit_card_rounded,
                     isSelected: _selectedPaymentMethod == 'CASHFREE',
-                    onTap: () => setState(() => _selectedPaymentMethod = 'CASHFREE'),
+                    onTap: () =>
+                        setState(() => _selectedPaymentMethod = 'CASHFREE'),
                   ),
                 ),
               if (settings.enableCashfreePayment && settings.enableCodPayment)
@@ -294,7 +298,10 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
             const SizedBox(height: 12),
             Text(
               _errorMessage!,
-              style: GoogleFonts.poppins(fontSize: 12, color: AppColors.nonVegRed),
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppColors.nonVegRed,
+              ),
             ),
           ],
 
@@ -309,7 +316,9 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryGreen,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
                 elevation: 0,
               ),
               child: _isProcessing
@@ -390,7 +399,13 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
         ),
         child: Row(
           children: [
-            Icon(icon, color: isSelected ? AppColors.primaryGreen : AppColors.textSecondary, size: 22),
+            Icon(
+              icon,
+              color: isSelected
+                  ? AppColors.primaryGreen
+                  : AppColors.textSecondary,
+              size: 22,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -401,12 +416,17 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: isSelected ? AppColors.primaryGreen : AppColors.textDark,
+                      color: isSelected
+                          ? AppColors.primaryGreen
+                          : AppColors.textDark,
                     ),
                   ),
                   Text(
                     subtitle,
-                    style: GoogleFonts.poppins(fontSize: 10, color: AppColors.textSecondary),
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),

@@ -4,6 +4,7 @@ import '../../config/constants.dart';
 import '../../models/corporate_lunch_order.dart';
 import '../../services/auth_service.dart';
 import '../../services/lunch_ordering_service.dart';
+import '../payment/payment_processing_screen.dart';
 import 'order_tracking_screen.dart';
 
 class MyOrdersScreen extends StatefulWidget {
@@ -220,32 +221,59 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                       ),
                     ),
                     if (isPending)
-                      ElevatedButton(
-                        onPressed: () async {
-                          // Switch to COD
-                          final cps = await LunchOrderingService().streamCollectionPoints().first;
-                          if (cps.isEmpty) return;
-                          final matchCp = cps.firstWhere(
-                            (c) => c.collectionPointId == order.collectionPointId,
-                            orElse: () => cps.first,
-                          );
-                          await LunchOrderingService().switchOrderToCod(order.orderId, matchCp);
-                          if (!mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Switched to Cash on Delivery successfully!')),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.logoOrange,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          elevation: 0,
-                        ),
-                        child: Text(
-                          'Switch to COD',
-                          style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.bold),
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ElevatedButton(
+                            onPressed: () async {
+                              final settings = await LunchOrderingService().streamSettings().first;
+                              if (!mounted) return;
+                              PaymentProcessingScreen.start(
+                                context,
+                                order: order,
+                                settings: settings,
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryGreen,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              elevation: 0,
+                            ),
+                            child: Text(
+                              'Pay Online',
+                              style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            onPressed: () async {
+                              // Switch to COD
+                              final cps = await LunchOrderingService().streamCollectionPoints().first;
+                              if (cps.isEmpty) return;
+                              final matchCp = cps.firstWhere(
+                                (c) => c.collectionPointId == order.collectionPointId,
+                                orElse: () => cps.first,
+                              );
+                              await LunchOrderingService().switchOrderToCod(order.orderId, matchCp);
+                              if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Switched to Cash on Delivery successfully!')),
+                              );
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.logoOrange,
+                              side: const BorderSide(color: AppColors.logoOrange, width: 1.2),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            child: Text(
+                              'To COD',
+                              style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
                       )
                     else
                       TextButton.icon(

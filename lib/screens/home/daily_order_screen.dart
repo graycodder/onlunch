@@ -449,19 +449,23 @@ class _DailyOrderScreenState extends State<DailyOrderScreen> {
                     child: SizedBox(
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: () {
-                          OrderSummaryBottomSheet.show(
-                            context,
-                            provider: _orderProvider,
-                            customerName: customerName,
-                            customerPhone: customerPhone,
-                            customerEmail: customerEmail,
-                            onOrderPlaced: (order) => _showOrderSuccessDialog(order),
-                          );
-                        },
+                        onPressed: (_orderProvider.totalMealQuantity + _orderProvider.totalAddonCount >= 1)
+                            ? () {
+                                OrderSummaryBottomSheet.show(
+                                  context,
+                                  provider: _orderProvider,
+                                  customerName: customerName,
+                                  customerPhone: customerPhone,
+                                  customerEmail: customerEmail,
+                                  onOrderPlaced: (order) => _showOrderSuccessDialog(order),
+                                );
+                              }
+                            : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primaryGreen,
                           foregroundColor: Colors.white,
+                          disabledBackgroundColor: Colors.grey.shade300,
+                          disabledForegroundColor: Colors.grey.shade500,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           elevation: 0,
                         ),

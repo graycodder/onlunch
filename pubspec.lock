@@ -226,10 +226,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_cashfree_pg_sdk
-      sha256: af3aa7d989130294a9411620293ed29ae13f53c911af7877aed5c75820ca2fd0
+      sha256: "5198c1383fc01abcedcde120e6b28c942a7d65f1ac67ceef00cf01ea3075c662"
       url: "https://pub.dev"
     source: hosted
-    version: "2.6.0+54"
+    version: "2.5.0+53"
   flutter_lints:
     dependency: "direct dev"
     description:

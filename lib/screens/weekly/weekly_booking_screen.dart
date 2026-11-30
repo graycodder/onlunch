@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../config/constants.dart';
+import '../../models/meal_option.dart';
 import '../../models/weekly_booking.dart';
 import '../../providers/lunch_order_provider.dart';
 import '../../services/firebase_service.dart';
@@ -114,8 +115,6 @@ class _WeeklyBookingScreenState extends State<WeeklyBookingScreen> {
       final List<String> childOrderIds = [];
 
       // Create child daily orders for each selected date
-      widget.provider.setMealType(_mealType);
-      widget.provider.setRiceQuantity(_ricePortion);
       for (final dateStr in sortedDates) {
         final pricing = LunchOrderingService().calculatePricing(
           settings: settings,
@@ -124,7 +123,30 @@ class _WeeklyBookingScreenState extends State<WeeklyBookingScreen> {
           paidQuantity: _mealsPerDay,
         );
 
-        final snapshot = widget.provider.buildSnapshot();
+        final snapshot = MealSelectionSnapshot(
+          mealType: _mealType,
+          mealTypeName: _mealType == 'VEG' ? 'Veg Meal' : 'Non-Veg Meal',
+          baseMealOptionId: _mealType == 'VEG' ? 'opt_veg' : 'opt_nonveg',
+          riceQuantity: _ricePortion,
+          riceQuantityName: _ricePortion == 'REGULAR' ? 'Regular Rice' : 'Less Rice',
+          gravyId: '',
+          gravyName: 'Default Curry Items',
+          fryId: '',
+          fryName: 'None',
+          curryId: '',
+          curryName: 'Default',
+          mealItems: [
+            MealOrderItem(
+              optionId: _mealType == 'VEG' ? 'opt_veg' : 'opt_nonveg',
+              name: _mealType == 'VEG' ? 'Veg Meal' : 'Non-Veg Meal',
+              mealType: _mealType,
+              quantity: _mealsPerDay,
+              unitPrice: unitPrice,
+              totalPrice: _mealsPerDay * unitPrice,
+            ),
+          ],
+          customAddons: [],
+        );
 
         final order = await LunchOrderingService().createDailyOrder(
           customerId: 'user_${widget.customerPhone}',
@@ -423,6 +445,15 @@ class _WeeklyBookingScreenState extends State<WeeklyBookingScreen> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Includes standard rice & default curry items for Veg/Non-Veg meal.',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontStyle: FontStyle.italic,
+                color: AppColors.textSecondary,
+              ),
             ),
 
             const SizedBox(height: 16),

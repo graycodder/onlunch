@@ -127,7 +127,7 @@ class LunchOrderingService {
       'platform': platformName,
       'deviceModel': Platform.localHostname,
       'os': Platform.operatingSystemVersion,
-      'appVersion': '1.0.2+3',
+      'appVersion': '1.0.3+4',
       'networkType': 'WIFI/MOBILE',
       'timestamp': DateTime.now().toIso8601String(),
     };

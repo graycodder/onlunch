@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../config/constants.dart';
+import '../models/corporate_lunch_settings.dart';
 import '../services/auth_service.dart';
 import '../services/firebase_service.dart';
+import '../services/force_update_service.dart';
 import 'auth/phone_login_screen.dart';
+import 'force_update/force_update_screen.dart';
 import 'home/daily_order_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -38,7 +41,41 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   Future<void> _initializeApp() async {
     await FirebaseService().initialize();
-    await Future.delayed(const Duration(milliseconds: 1800));
+
+    // Check mandatory force update on launch (wrapped in try-catch for offline resilience)
+    try {
+      final snap = await FirebaseService().settingsRef.get().timeout(const Duration(seconds: 4));
+      if (snap.exists && snap.value != null) {
+        final map = Map<dynamic, dynamic>.from(snap.value as Map);
+        final settings = CorporateLunchSettings.fromMap(map);
+
+        if (settings.oneLunchForceUpdateEnabled && settings.oneLunchForceUpdateRequired) {
+          final pkg = await ForceUpdateService().getPackageInfo();
+          final currentBuild = int.tryParse(pkg.buildNumber) ?? 1;
+          final needsByBuild = currentBuild < settings.oneLunchMinBuildNumber;
+          final needsBySemver =
+              ForceUpdateService.compareSemver(pkg.version, settings.oneLunchMinVersion) < 0;
+
+          if (needsByBuild || needsBySemver) {
+            if (!mounted) return;
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => ForceUpdateScreen(
+                  settings: settings,
+                  currentVersion: pkg.version,
+                  currentBuildNumber: currentBuild,
+                ),
+              ),
+            );
+            return;
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Splash force update check exception (safe fallback): $e');
+    }
+
+    await Future.delayed(const Duration(milliseconds: 1400));
 
     final cachedUser = await AuthService().getCachedUserProfile();
     if (!mounted) return;

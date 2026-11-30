@@ -4,6 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'config/constants.dart';
 import 'screens/splash_screen.dart';
 import 'services/firebase_service.dart';
+import 'services/force_update_service.dart';
+
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,12 +25,27 @@ void main() async {
   runApp(const OneLunchApp());
 }
 
-class OneLunchApp extends StatelessWidget {
+class OneLunchApp extends StatefulWidget {
   const OneLunchApp({super.key});
+
+  @override
+  State<OneLunchApp> createState() => _OneLunchAppState();
+}
+
+class _OneLunchAppState extends State<OneLunchApp> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Start listening to RTDB corporateLunchSettings force update node & lifecycle
+      ForceUpdateService().initialize(appNavigatorKey);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

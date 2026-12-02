@@ -4,6 +4,7 @@ import '../../config/constants.dart';
 import '../../services/auth_service.dart';
 import '../auth/phone_login_screen.dart';
 import '../corporate_enquiry/corporate_enquiry_screen.dart';
+import '../legal/legal_menu.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -234,6 +235,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
+
+            const SizedBox(height: 24),
+
+            // Legal, Policies & Support Section
+            const LegalSupportProfileSection(),
 
             const SizedBox(height: 24),
 

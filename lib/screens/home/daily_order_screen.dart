@@ -6,6 +6,7 @@ import '../../providers/lunch_order_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/lunch_ordering_service.dart';
 import '../corporate_enquiry/corporate_enquiry_screen.dart';
+import '../legal/legal_menu.dart';
 import '../orders/my_orders_screen.dart';
 import '../profile/profile_screen.dart';
 import '../weekly/weekly_booking_screen.dart';
@@ -528,65 +529,72 @@ class _DailyOrderScreenState extends State<DailyOrderScreen> {
               ],
             ),
           ),
-          ListTile(
-            leading: const Icon(Icons.lunch_dining_rounded, color: AppColors.primaryGreen),
-            title: Text('Daily Ordering', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
-            onTap: () => Navigator.of(context).pop(),
-          ),
-          ListTile(
-            leading: const Icon(Icons.date_range_rounded, color: AppColors.primaryGreen),
-            title: Text('Weekly Bookings', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
-            onTap: () {
-              Navigator.of(context).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => WeeklyBookingScreen(
-                    provider: _orderProvider,
-                    customerName: _userProfile?['name'] ?? 'Colleague',
-                    customerPhone: _userProfile?['phone'] ?? '',
-                  ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.lunch_dining_rounded, color: AppColors.primaryGreen),
+                  title: Text('Daily Ordering', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
+                  onTap: () => Navigator.of(context).pop(),
                 ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.receipt_long_rounded, color: AppColors.primaryGreen),
-            title: Text('My Orders & History', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
-            onTap: () {
-              Navigator.of(context).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => MyOrdersScreen(customerMobile: _userProfile?['phone'] ?? ''),
+                ListTile(
+                  leading: const Icon(Icons.date_range_rounded, color: AppColors.primaryGreen),
+                  title: Text('Weekly Bookings', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => WeeklyBookingScreen(
+                          provider: _orderProvider,
+                          customerName: _userProfile?['name'] ?? 'Colleague',
+                          customerPhone: _userProfile?['phone'] ?? '',
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
+                ListTile(
+                  leading: const Icon(Icons.receipt_long_rounded, color: AppColors.primaryGreen),
+                  title: Text('My Orders & History', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => MyOrdersScreen(customerMobile: _userProfile?['phone'] ?? ''),
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.business_rounded, color: AppColors.logoOrange),
+                  title: Text('Register New Corporate Office', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const CorporateEnquiryScreen()),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.person_rounded, color: AppColors.primaryGreen),
+                  title: Text('My Profile', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                    );
+                  },
+                ),
+                const LegalSupportDrawerSection(),
+              ],
+            ),
           ),
-          ListTile(
-            leading: const Icon(Icons.business_rounded, color: AppColors.logoOrange),
-            title: Text('Register New Corporate Office', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
-            onTap: () {
-              Navigator.of(context).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CorporateEnquiryScreen()),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.person_rounded, color: AppColors.primaryGreen),
-            title: Text('My Profile', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
-            onTap: () {
-              Navigator.of(context).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ProfileScreen()),
-              );
-            },
-          ),
-          const Spacer(),
-          const Divider(),
+          const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(14.0),
             child: Text(
-              'OneLunch v1.0.0\nRinus Food Products',
+              'OneLunch v1.0.3\nRinus Food Products',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textSecondary),
             ),

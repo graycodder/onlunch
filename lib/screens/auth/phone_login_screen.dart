@@ -1,8 +1,11 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../config/constants.dart';
 import '../../services/auth_service.dart';
+import '../legal/privacy_policy_screen.dart';
+import '../legal/terms_conditions_screen.dart';
 import 'otp_verification_screen.dart';
 
 class PhoneLoginScreen extends StatefulWidget {
@@ -15,13 +18,34 @@ class PhoneLoginScreen extends StatefulWidget {
 class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
+  late final TapGestureRecognizer _termsTapRecognizer;
+  late final TapGestureRecognizer _privacyTapRecognizer;
   bool _isLoading = false;
   String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _termsTapRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const TermsConditionsScreen()),
+        );
+      };
+    _privacyTapRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+        );
+      };
+  }
 
   @override
   void dispose() {
     _phoneController.dispose();
     _nameController.dispose();
+    _termsTapRecognizer.dispose();
+    _privacyTapRecognizer.dispose();
     super.dispose();
   }
 
@@ -296,10 +320,33 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
 
               const SizedBox(height: 24),
               Center(
-                child: Text(
-                  'By continuing, you agree to Rinus Food Products Terms & Privacy Policy',
+                child: RichText(
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textMuted),
+                  text: TextSpan(
+                    style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textMuted),
+                    children: [
+                      const TextSpan(text: 'By continuing, you agree to Rinus Food Products '),
+                      TextSpan(
+                        text: 'Terms & Conditions',
+                        style: const TextStyle(
+                          color: AppColors.primaryGreen,
+                          fontWeight: FontWeight.w600,
+                          decoration: TextDecoration.underline,
+                        ),
+                        recognizer: _termsTapRecognizer,
+                      ),
+                      const TextSpan(text: ' & '),
+                      TextSpan(
+                        text: 'Privacy Policy',
+                        style: const TextStyle(
+                          color: AppColors.primaryGreen,
+                          fontWeight: FontWeight.w600,
+                          decoration: TextDecoration.underline,
+                        ),
+                        recognizer: _privacyTapRecognizer,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

@@ -1,3 +1,4 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -5,6 +6,7 @@ import 'config/constants.dart';
 import 'screens/splash_screen.dart';
 import 'services/firebase_service.dart';
 import 'services/force_update_service.dart';
+import 'services/push_notification_service.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -21,6 +23,10 @@ void main() async {
 
   // Initialize Firebase RTDB Southeast Asia URL
   await FirebaseService().initialize();
+
+  // Register FCM background handler & ensure custom-sound Android channels exist at startup
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  await PushNotificationService.ensureLocalNotificationsInitialized();
 
   runApp(const OneLunchApp());
 }
@@ -39,6 +45,8 @@ class _OneLunchAppState extends State<OneLunchApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Start listening to RTDB corporateLunchSettings force update node & lifecycle
       ForceUpdateService().initialize(appNavigatorKey);
+      // Request notification permissions, attach FCM listeners, and sync token
+      PushNotificationService().initialize(appNavigatorKey);
     });
   }
 

@@ -5,6 +5,7 @@ import '../models/corporate_lunch_settings.dart';
 import '../services/auth_service.dart';
 import '../services/firebase_service.dart';
 import '../services/force_update_service.dart';
+import '../services/push_notification_service.dart';
 import 'auth/phone_login_screen.dart';
 import 'force_update/force_update_screen.dart';
 import 'home/daily_order_screen.dart';
@@ -84,6 +85,17 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const DailyOrderScreen()),
       );
+      final pendingDest = PushNotificationService().consumePendingDestinationUrl();
+      if (pendingDest != null && pendingDest.isNotEmpty) {
+        final lower = pendingDest.toLowerCase();
+        if (lower != '/' &&
+            lower != '/corporate-lunch' &&
+            lower != '/corporate-lunch/order') {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            PushNotificationService().navigateToDestination(pendingDest);
+          });
+        }
+      }
     } else {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),

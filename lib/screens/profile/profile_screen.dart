@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../config/constants.dart';
 import '../../services/auth_service.dart';
+import '../../services/push_notification_service.dart';
 import '../auth/phone_login_screen.dart';
 import '../corporate_enquiry/corporate_enquiry_screen.dart';
 import '../legal/legal_menu.dart';
@@ -30,13 +31,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _loadProfile() async {
     final profile = await AuthService().getCachedUserProfile();
-    if (mounted && profile != null) {
+    final pushEnabled = await PushNotificationService().isNotificationsEnabled();
+    if (mounted) {
       setState(() {
-        _phone = profile['phone'] ?? '';
-        _nameController.text = profile['name'] ?? '';
-        _emailController.text = profile['email'] ?? '';
-        _company = profile['corporateName'] ?? 'Select Corporate';
-        _cp = profile['collectionPointName'] ?? 'Select Point';
+        _pushNotifications = pushEnabled;
+        if (profile != null) {
+          _phone = profile['phone'] ?? '';
+          _nameController.text = profile['name'] ?? '';
+          _emailController.text = profile['email'] ?? '';
+          _company = profile['corporateName'] ?? 'Select Corporate';
+          _cp = profile['collectionPointName'] ?? 'Select Point';
+        }
       });
     }
   }
@@ -197,7 +202,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: Text('Push Notifications', style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600)),
                 subtitle: Text('Receive daily lunch arrival alerts', style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textSecondary)),
                 value: _pushNotifications,
-                onChanged: (val) => setState(() => _pushNotifications = val),
+                onChanged: (val) {
+                  setState(() => _pushNotifications = val);
+                  PushNotificationService().setNotificationsEnabled(val);
+                },
               ),
             ),
 

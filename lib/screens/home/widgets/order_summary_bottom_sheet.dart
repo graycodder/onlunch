@@ -81,7 +81,9 @@ class _OrderSummaryBottomSheetState extends State<OrderSummaryBottomSheet> {
 
     final order = await provider.placeOrder(
       customerId: 'user_$safePhone',
-      customerName: widget.customerName.isNotEmpty ? widget.customerName : 'Customer',
+      customerName: widget.customerName.isNotEmpty
+          ? widget.customerName
+          : 'Customer',
       customerMobile: safePhone,
       customerEmail: widget.customerEmail,
       paymentMethod: _selectedPaymentMethod,

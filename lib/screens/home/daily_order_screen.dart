@@ -594,7 +594,7 @@ class _DailyOrderScreenState extends State<DailyOrderScreen> {
           Padding(
             padding: const EdgeInsets.all(14.0),
             child: Text(
-              'OneLunch v1.0.3\nRinus Food Products',
+              'OneLunch v1.0.4\nRinus Food Products',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textSecondary),
             ),
